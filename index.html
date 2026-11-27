@@ -289,6 +289,11 @@ tbody tr.clk:hover td{background:var(--canvas)}
 .modal-b{padding:20px}
 .modal-b .selw,.modal-b .selw select{width:100%}
 .modal-f{display:flex;justify-content:flex-end;gap:10px;padding:16px 20px;border-top:1px solid var(--line);background:var(--canvas)}
+.cta.danger{background:var(--danger);box-shadow:0 6px 16px rgba(241,91,108,.3)}
+.btn.danger{color:var(--danger);border-color:#F3C9CE}
+.btn.danger:hover{background:var(--danger-bg)}
+.pop-item.danger,.pop-item.danger svg{color:var(--danger)}
+.pop-item.danger:hover{background:var(--danger-bg)}
 </style>
 
 <div class="app" id="app">
@@ -296,7 +301,7 @@ tbody tr.clk:hover td{background:var(--canvas)}
     <div class="logo"><span class="mk" id="logoMk"></span><b>Enablement<small>Example Co.</small></b></div>
     <nav class="nav" id="nav"></nav>
     <div class="help"><h4>Weekly report</h4><p>Your leadership summary for this week is ready to share.</p><button type="button" data-nav="reports">View report</button></div>
-    <div class="me"><span class="av">PS</span><span class="mm"><b>Priya Shah</b><span>Enablement lead</span></span></div>
+    <div class="me"><span class="av">GV</span><span class="mm"><b>Grant Voytovich</b><span>Enablement lead</span></span></div>
   </aside>
 
   <div class="main">
@@ -353,7 +358,8 @@ const I={
   doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
   chev:'<polyline points="6 9 12 15 18 9"/>',
   chevr:'<polyline points="9 18 15 12 9 6"/>',
-  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  trash:'<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6"/><path d="M10 11v6M14 11v6"/>'
 };
 const $=s=>document.querySelector(s);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
@@ -427,7 +433,8 @@ const TITLES={overview:"Overview",usecases:"Use cases",prompts:"Prompt library",
 function renderNav(){
   $("#nav").innerHTML=NAV.map(s=>'<div class="grp">'+s.g+'</div>'+s.items.map(it=>{
     const active=(state.view===it[0])||(state.view==="detail"&&it[0]==="usecases");
-    return '<a href="#" class="'+(active?"on":"")+'" data-nav="'+it[0]+'"'+(active?' aria-current="page"':'')+'><span class="ic">'+V(I[it[2]])+'</span>'+it[1]+(it[3]?'<span class="cnt">'+it[3]+'</span>':'')+'</a>';
+    const cnt=it[0]==="usecases"?UC.length:it[3];
+    return '<a href="#" class="'+(active?"on":"")+'" data-nav="'+it[0]+'"'+(active?' aria-current="page"':'')+'><span class="ic">'+V(I[it[2]])+'</span>'+it[1]+(cnt?'<span class="cnt">'+cnt+'</span>':'')+'</a>';
   }).join("")).join("");
 }
 function setHead(parts){ // [[label,view|null]...]
@@ -460,13 +467,13 @@ function vOverview(){
     {lab:"Hours saved / week",n:"9.0",chip:"ci",ic:"clock",delta:"up",d:"+1.8",s:"vs last month"},
     {lab:"Use cases live",n:"5",chip:"cs",ic:"check",delta:"up",d:"+2",s:"this quarter"},
     {lab:"People trained",n:"41",chip:"cf",ic:"users",delta:"info",d:"82%",s:"completion"},
-    {lab:"In the pipeline",n:"7",chip:"cw",ic:"layers",delta:"warn",d:"2",s:"need review"}])+
+    {lab:"In the pipeline",n:String(UC.length),chip:"cw",ic:"layers",delta:"warn",d:"2",s:"need review"}])+
   `<div class="charts">
     <section class="card"><div class="card-h"><div><h3>Hours saved per week</h3><p>Measured across live use cases</p></div>
       <div class="seg" data-seg role="group" aria-label="Range"><button aria-pressed="false">3M</button><button aria-pressed="true">6M</button><button aria-pressed="false">1Y</button></div></div>
       <div class="area-wrap" id="area"></div><div class="legend-x">${["Jun","Jul","Aug","Sep","Oct"].map(m=>'<span>'+m+'</span>').join("")}</div></section>
     <section class="card"><div class="card-h"><div><h3>Pipeline</h3><p>Use cases by stage</p></div></div>
-      <div class="donut-wrap"><div class="donut"><svg id="donut" width="170" height="170" viewBox="0 0 170 170" aria-label="Use cases by stage"></svg><div class="mid"><b class="tnum">7</b><span>use cases</span></div></div>
+      <div class="donut-wrap"><div class="donut"><svg id="donut" width="170" height="170" viewBox="0 0 170 170" aria-label="Use cases by stage"></svg><div class="mid"><b class="tnum">${UC.length}</b><span>use cases</span></div></div>
       <div class="dleg">${stg.map(s=>'<div class="li"><span class="sw" style="background:'+s[2]+'"></span><span class="nm">'+s[0]+'</span><span class="ct">'+s[1]+'</span></div>').join("")}</div></div></section></div>
     <section class="card tcard"><div class="card-h"><div><h3>Recently updated</h3><p>Everything in motion right now</p></div>
       <button class="btn sm" data-nav="usecases">View all ${V(I.arrow,14)}</button></div>
@@ -500,7 +507,7 @@ function vDetail(){
   setHead([["Use cases","usecases"],[u.name,null]]);
   const si=state.stageIdx, d=u.detail?u.detail[si]:null, atCur=si===u.stage;
   const stepper='<ol class="stepper">'+STAGES.map((s,i)=>{const done=i<u.stage,now=i===si;
-    return '<li><button class="step'+(done?" done":"")+'" data-stage="'+i+'"'+(now?' aria-current="step"':'')+'><span class="mk">'+(done?V(I.check2,14):(i+1))+'</span><span class="sl"><span class="nm">'+s+'</span><span class="ss">'+(i<u.stage?"Done":i===u.stage?"Current":"Upcoming")+'</span></span></button></li>';}).join("")+'</ol>';
+    return '<li><button class="step'+(done?" done":"")+'" data-stage="'+i+'"'+(now?' aria-current="step"':'')+' title="'+(i<u.stage?"Done":i===u.stage?"Current":"Upcoming")+'"><span class="mk">'+(done?V(I.check2,14):(i+1))+'</span><span class="sl"><span class="nm">'+s+'</span></span></button></li>';}).join("")+'</ol>';
   let body;
   if(d){
     body='<section class="card card-pad"><p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)">'+esc(d.tool)+'</p>'+
@@ -521,7 +528,7 @@ function vDetail(){
   const side='<div class="card card-pad"><h3 style="font-family:var(--fd);font-size:15px;margin:0 0 10px">Key facts</h3><div class="facts">'+
     [["Owner",u.owner],["Team",u.team],["Status",badge(u.stage)],["Est. savings",u.saved?("~"+u.saved+" hrs/wk"):"Not yet estimated"],["Updated",u.updated]].map(f=>'<div class="fact"><span class="k">'+f[0]+'</span><span class="v">'+f[1]+'</span></div>').join("")+'</div></div>'+
     '<div class="nextcard"><div class="el">Next step</div><div class="nx">'+esc(next)+'</div></div>';
-  return '<div class="phead"><div><div class="bc" style="font-size:12px;color:var(--muted);font-weight:600">'+u.team+' · '+esc(u.note)+'</div><h2 style="margin-top:4px">'+esc(u.name)+'</h2></div></div>'+
+  return '<div class="phead"><div><div class="bc" style="font-size:12px;color:var(--muted);font-weight:600">'+u.team+' · '+esc(u.note)+'</div><h2 style="margin-top:4px">'+esc(u.name)+'</h2></div><button class="btn danger" data-del="'+u.id+'">'+V(I.trash,15)+'Delete</button></div>'+
     stepper+'<div class="detail"><div class="main-col">'+body+'</div><div class="side-col">'+side+'</div></div>';
 }
 function minibars(bars){const max=Math.max.apply(null,bars.map(b=>b[1]));
@@ -587,15 +594,16 @@ function vSettings(){
 }
 
 /* ---------------- interactions: toast / popover / modal ---------------- */
-let MEMBERS=[["Priya Shah","Finance · Enablement lead","Admin","b-pri"],["Sam Ortiz","Legal","Editor","b-neu"],["Dana Kim","Operations","Editor","b-neu"],["Marcus Lee","HR","Editor","b-neu"],["Tom Becker","Accounting","Viewer","b-neu"],["Rosa Nguyen","Marketing","Viewer","b-neu"]];
+let MEMBERS=[["Grant Voytovich","Enablement lead · you","Admin","b-pri"],["Priya Shah","Finance","Editor","b-neu"],["Sam Ortiz","Legal","Editor","b-neu"],["Dana Kim","Operations","Editor","b-neu"],["Marcus Lee","HR","Editor","b-neu"],["Tom Becker","Accounting","Viewer","b-neu"],["Rosa Nguyen","Marketing","Viewer","b-neu"]];
 function toast(msg){let w=document.querySelector(".toasts");if(!w){w=document.createElement("div");w.className="toasts";document.body.appendChild(w);}const t=document.createElement("div");t.className="toast";t.innerHTML=V(I.check2,16)+"<span>"+esc(msg)+"</span>";w.appendChild(t);setTimeout(()=>{t.style.opacity="0";t.style.transform="translateY(8px)";},2400);setTimeout(()=>t.remove(),2800);}
 function closePop(){document.querySelectorAll(".pop,.pop-scrim").forEach(e=>e.remove());}
 function popover(anchor,html){closePop();const sc=document.createElement("div");sc.className="pop-scrim";sc.addEventListener("click",closePop);document.body.appendChild(sc);const p=document.createElement("div");p.className="pop";p.innerHTML=html;document.body.appendChild(p);const r=anchor.getBoundingClientRect();let left=r.right-p.offsetWidth;if(left<10)left=10;let top=r.bottom+8;if(top+p.offsetHeight>window.innerHeight-10)top=Math.max(10,r.top-p.offsetHeight-8);p.style.left=left+"px";p.style.top=top+"px";}
 function openNotifications(){const N=[["rfp","Draft RFP responses needs your review","4h"],["contract","Contract key terms finished model testing","1d"],["vendor","Vendor summaries saved 2.2 hrs this week","2d"]];popover($("#bellBtn"),'<div class="pop-h">Notifications</div>'+N.map(n=>'<button class="pop-item" data-ucgo="'+n[0]+'"><span class="pi-d"></span><span class="pi-b"><b>'+esc(n[1])+'</b><span>'+n[2]+' ago</span></span></button>').join(""));}
-function rowMenu(btn){const id=btn.getAttribute("data-rowmenu"),u=uc(id);if(!u)return;popover(btn,'<button class="pop-item" data-ucgo="'+id+'">'+V(I.cases,16)+'Open use case</button>'+(u.stage<4?'<button class="pop-item" data-advance="'+id+'">'+V(I.arrow,16)+'Move to '+STAGES[u.stage+1]+'</button>':'')+'<button class="pop-item" data-copy="'+id+'">'+V(I.doc,16)+'Copy link</button>');}
-function openModal(title,body,onsubmit,submitLabel){const ov=document.createElement("div");ov.className="modal-ov";ov.innerHTML='<form class="modal"><div class="modal-h"><h3>'+esc(title)+'</h3><button type="button" class="modal-x" aria-label="Close">'+V(I.x,18)+'</button></div><div class="modal-b">'+body+'</div><div class="modal-f"><button type="button" class="btn modal-cancel">Cancel</button><button type="submit" class="cta">'+esc(submitLabel||"Save")+'</button></div></form>';document.body.appendChild(ov);const close=()=>ov.remove();ov.querySelector(".modal-x").onclick=close;ov.querySelector(".modal-cancel").onclick=close;ov.addEventListener("click",e=>{if(e.target===ov)close();});ov.querySelector("form").addEventListener("submit",e=>{e.preventDefault();if(onsubmit(ov)!==false)close();});const f=ov.querySelector("input,select");if(f)f.focus();}
+function rowMenu(btn){const id=btn.getAttribute("data-rowmenu"),u=uc(id);if(!u)return;popover(btn,'<button class="pop-item" data-ucgo="'+id+'">'+V(I.cases,16)+'Open use case</button>'+(u.stage<4?'<button class="pop-item" data-advance="'+id+'">'+V(I.arrow,16)+'Move to '+STAGES[u.stage+1]+'</button>':'')+'<button class="pop-item" data-copy="'+id+'">'+V(I.doc,16)+'Copy link</button>'+'<button class="pop-item danger" data-del="'+id+'">'+V(I.trash,16)+'Delete use case</button>');}
+function openModal(title,body,onsubmit,submitLabel,danger){const ov=document.createElement("div");ov.className="modal-ov";ov.innerHTML='<form class="modal"><div class="modal-h"><h3>'+esc(title)+'</h3><button type="button" class="modal-x" aria-label="Close">'+V(I.x,18)+'</button></div><div class="modal-b">'+body+'</div><div class="modal-f"><button type="button" class="btn modal-cancel">Cancel</button><button type="submit" class="cta'+(danger?' danger':'')+'">'+esc(submitLabel||"Save")+'</button></div></form>';document.body.appendChild(ov);const close=()=>ov.remove();ov.querySelector(".modal-x").onclick=close;ov.querySelector(".modal-cancel").onclick=close;ov.addEventListener("click",e=>{if(e.target===ov)close();});ov.querySelector("form").addEventListener("submit",e=>{e.preventDefault();if(onsubmit(ov)!==false)close();});const f=ov.querySelector("input,select");if(f)f.focus();}
 function openNewModal(){openModal("New use case",'<label class="lblx" for="ncn">Name</label><input id="ncn" class="field" placeholder="e.g. Summarize support tickets" required><label class="lblx" for="nct" style="margin-top:14px">Team</label><div class="selw"><select id="nct">'+TEAMS.map(t=>'<option>'+t+'</option>').join("")+'</select>'+V(I.chev,15)+'</div><label class="lblx" for="nco" style="margin-top:14px">Owner</label><input id="nco" class="field" placeholder="Full name" required>',ov=>{const name=ov.querySelector("#ncn").value.trim(),team=ov.querySelector("#nct").value,owner=ov.querySelector("#nco").value.trim();if(!name||!owner){toast("Add a name and owner");return false;}const id="uc"+Date.now();UC.unshift({id,name,team,stage:0,owner,saved:0,meas:false,updated:"just now",note:"Submitted",flag:false,ci:UC.length%AVC.length,summary:"Newly submitted through intake. Detail is added as it moves through the pipeline."});toast("Use case created");openUC(id);return true;},"Create use case");}
 function openInvite(){openModal("Invite a member",'<label class="lblx" for="ivn">Name</label><input id="ivn" class="field" placeholder="Full name" required><label class="lblx" for="ive" style="margin-top:14px">Email</label><input id="ive" class="field" type="email" placeholder="name@example.co" required><label class="lblx" for="ivr" style="margin-top:14px">Role</label><div class="selw"><select id="ivr"><option>Viewer</option><option>Editor</option><option>Admin</option></select>'+V(I.chev,15)+'</div>',ov=>{const name=ov.querySelector("#ivn").value.trim(),email=ov.querySelector("#ive").value.trim(),role=ov.querySelector("#ivr").value;if(!name||!email){toast("Add a name and email");return false;}MEMBERS.push([name,email,role,role==="Admin"?"b-pri":"b-neu"]);toast("Invitation sent to "+email);if(state.view==="members")render();return true;},"Send invite");}
+function deleteUC(id){const u=uc(id);if(!u)return;openModal("Delete use case",'<p style="margin:0;color:var(--txt-2);font-size:14px;line-height:1.55">Delete <b style="color:var(--txt)">'+esc(u.name)+'</b>? This removes it from the pipeline for everyone and can’t be undone.</p>',()=>{const i=UC.findIndex(x=>x.id===id);if(i>-1)UC.splice(i,1);toast("Use case deleted");if(state.view==="detail"&&state.ucId===id)go("usecases");else render();return true;},"Delete use case",true);}
 
 /* ---------------- render dispatch ---------------- */
 const VIEWS={overview:vOverview,usecases:vUseCases,detail:vDetail,prompts:vPrompts,training:vTraining,reports:vReports,members:vMembers,settings:vSettings};
@@ -625,6 +633,7 @@ document.addEventListener("click",e=>{const t=e.target;
   const pg=t.closest("[data-ucgo]");if(pg){closePop();openUC(pg.getAttribute("data-ucgo"));return;}
   const adv=t.closest("[data-advance]");if(adv){const au=uc(adv.getAttribute("data-advance"));if(au&&au.stage<4)au.stage++;closePop();toast("Moved to "+STAGES[au.stage]);render();return;}
   const cp=t.closest("[data-copy]");if(cp){closePop();try{navigator.clipboard.writeText(location.href);}catch(_){}toast("Link copied");return;}
+  const dl=t.closest("[data-del]");if(dl){closePop();deleteUC(dl.getAttribute("data-del"));return;}
   const u=t.closest("[data-uc]");if(u){openUC(u.getAttribute("data-uc"));return;}
   const pr=t.closest("[data-prompt]");if(pr){state.promptId=pr.getAttribute("data-prompt");state.promptTab="library";render();return;}
   const pt=t.closest("[data-ptab]");if(pt){state.promptTab=pt.getAttribute("data-ptab");render();return;}
