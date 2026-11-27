@@ -264,6 +264,31 @@ tbody tr.clk:hover td{background:var(--canvas)}
   .app.open .side{transform:translateX(0)} .burger{display:inline-flex}
 }
 @media (max-width:560px){ .stats{grid-template-columns:1fr} .search{display:none} .top .h h1{font-size:19px} .repbar .rl{width:120px;flex-basis:120px} }
+
+/* ---------- toast / popover / modal ---------- */
+.toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{background:#2B2F42;color:#fff;padding:12px 15px;border-radius:12px;box-shadow:var(--shadow-pop);font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:10px;transition:opacity .35s ease,transform .35s ease}
+.toast svg{color:#6DE0A8;flex:0 0 auto}
+.pop-scrim{position:fixed;inset:0;z-index:149}
+.pop{position:fixed;z-index:150;min-width:232px;max-width:300px;background:var(--card);border-radius:14px;box-shadow:var(--shadow-pop);padding:6px;animation:popin .12s ease}
+@keyframes popin{from{opacity:0;transform:translateY(-4px)}}
+.pop-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 10px 5px}
+.pop-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--txt)}
+.pop-item:hover{background:var(--canvas)}
+.pop-item svg{color:var(--muted);flex:0 0 auto}
+.pop-item .pi-d{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:0 0 8px;margin-top:5px;align-self:flex-start}
+.pop-item .pi-b{display:flex;flex-direction:column;min-width:0}
+.pop-item .pi-b b{font-weight:600;line-height:1.35}
+.pop-item .pi-b span{font-size:11.5px;color:var(--muted)}
+.modal-ov{position:fixed;inset:0;z-index:170;background:rgba(43,47,66,.42);display:flex;align-items:center;justify-content:center;padding:16px;animation:popin .12s ease}
+.modal{width:100%;max-width:440px;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-pop);overflow:hidden}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line)}
+.modal-h h3{font-family:var(--fd);font-size:17px;margin:0}
+.modal-x{color:var(--muted);width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
+.modal-x:hover{background:var(--canvas);color:var(--txt)}
+.modal-b{padding:20px}
+.modal-b .selw,.modal-b .selw select{width:100%}
+.modal-f{display:flex;justify-content:flex-end;gap:10px;padding:16px 20px;border-top:1px solid var(--line);background:var(--canvas)}
 </style>
 
 <div class="app" id="app">
@@ -279,7 +304,7 @@ tbody tr.clk:hover td{background:var(--canvas)}
       <button class="burger" id="burger" aria-label="Menu"></button>
       <div class="h"><div class="bc" id="crumb"></div><h1 id="ptitle">Overview</h1></div>
       <button class="search" id="searchBtn" aria-label="Search (Ctrl K)"><span id="sIco" aria-hidden="true" style="display:inline-flex"></span><span class="s-txt">Search</span><span class="kbd">Ctrl K</span></button>
-      <button class="icbtn" aria-label="Notifications"><span id="bellIco" aria-hidden="true"></span><span class="dot"></span></button>
+      <button class="icbtn" id="bellBtn" aria-label="Notifications"><span id="bellIco" aria-hidden="true"></span><span class="dot"></span></button>
       <button class="cta" id="newBtn"><span id="plusIco" aria-hidden="true" style="display:inline-flex"></span>New use case</button>
     </header>
     <div class="scroll" id="scroll"><div class="content" id="main"></div></div>
@@ -327,7 +352,8 @@ const I={
   play:'<polygon points="7 4 20 12 7 20 7 4"/>',
   doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
   chev:'<polyline points="6 9 12 15 18 9"/>',
-  chevr:'<polyline points="9 18 15 12 9 6"/>'
+  chevr:'<polyline points="9 18 15 12 9 6"/>',
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
 };
 const $=s=>document.querySelector(s);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
@@ -452,7 +478,7 @@ function ucTable(list){
       const hrs=u.meas?'<span class="hrs ok">~'+u.saved+' hrs</span>':(u.saved?'<span class="hrs mut">est '+u.saved+' hrs</span>':'<span class="hrs mut">—</span>');
       return '<tr class="clk" data-uc="'+u.id+'"><td><div class="uc"><span class="av" style="background:'+AVC[u.ci]+'">'+ini(u.name)+'</span><div><div class="nm">'+esc(u.name)+'</div><div class="tm">'+u.team+'</div></div></div></td>'+
       '<td>'+badge(u.stage)+'</td><td>'+esc(u.owner)+'</td><td><div class="prog"><div class="bar"><i style="width:'+pct+'%"></i></div><span class="pc">'+pct+'%</span></div></td>'+
-      '<td class="r">'+hrs+'</td><td class="r"><button class="kebab" aria-label="More">'+V(I.more,16)+'</button></td></tr>';}).join("")+'</tbody></table>';
+      '<td class="r">'+hrs+'</td><td class="r"><button class="kebab" data-rowmenu="'+u.id+'" aria-label="More">'+V(I.more,16)+'</button></td></tr>';}).join("")+'</tbody></table>';
 }
 function vUseCases(){
   setHead([["Use cases",null]]);
@@ -549,9 +575,8 @@ function vReports(){
 }
 function vMembers(){
   setHead([["Members",null]]);
-  const M=[["Priya Shah","Finance · Enablement lead","Admin","b-pri"],["Sam Ortiz","Legal","Editor","b-neu"],["Dana Kim","Operations","Editor","b-neu"],["Marcus Lee","HR","Editor","b-neu"],["Tom Becker","Accounting","Viewer","b-neu"],["Rosa Nguyen","Marketing","Viewer","b-neu"]];
-  return '<div class="phead"><div><h2>Members</h2><p>Who can see and move use cases in this workspace.</p></div><button class="cta sm">'+V(I.plus,15)+'Invite</button></div>'+
-    '<section class="card card-pad">'+M.map((m,i)=>'<div class="member"><span class="av" style="width:38px;height:38px;flex-basis:38px;border-radius:11px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:'+AVC[i]+'">'+ini(m[0])+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+m[0]+'</div><div class="tm" style="font-size:12px;color:var(--muted)">'+m[1]+'</div></div><span class="badge '+m[3]+'">'+m[2]+'</span></div>').join("")+'</section>';
+  return '<div class="phead"><div><h2>Members</h2><p>Who can see and move use cases in this workspace.</p></div><button class="cta sm" data-act="invite">'+V(I.plus,15)+'Invite</button></div>'+
+    '<section class="card card-pad">'+MEMBERS.map((m,i)=>'<div class="member"><span class="av" style="width:38px;height:38px;flex-basis:38px;border-radius:11px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:'+AVC[i]+'">'+ini(m[0])+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+m[0]+'</div><div class="tm" style="font-size:12px;color:var(--muted)">'+m[1]+'</div></div><span class="badge '+m[3]+'">'+m[2]+'</span></div>').join("")+'</section>';
 }
 function vSettings(){
   setHead([["Settings",null]]);
@@ -560,6 +585,17 @@ function vSettings(){
     '<section class="card card-pad"><h3 style="font-family:var(--fd);font-size:16px;margin:0 0 5px">Model access</h3><p style="color:var(--muted);font-size:13px;margin:0 0 12px">Add a key to run new prompt tests. Stored in your browser only.</p><label class="lblx" for="sk">API key</label><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="sk" class="field" type="password" placeholder="Not set — demo results shown" style="flex:1;min-width:200px"><button class="btn" data-act="savekey">Save key</button></div></section>'+
     '<section class="card card-pad"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-family:var(--fd);font-size:16px;margin:0">Team</h3><button class="btn sm" data-nav="members">Manage members '+V(I.arrow,13)+'</button></div></section></div>';
 }
+
+/* ---------------- interactions: toast / popover / modal ---------------- */
+let MEMBERS=[["Priya Shah","Finance · Enablement lead","Admin","b-pri"],["Sam Ortiz","Legal","Editor","b-neu"],["Dana Kim","Operations","Editor","b-neu"],["Marcus Lee","HR","Editor","b-neu"],["Tom Becker","Accounting","Viewer","b-neu"],["Rosa Nguyen","Marketing","Viewer","b-neu"]];
+function toast(msg){let w=document.querySelector(".toasts");if(!w){w=document.createElement("div");w.className="toasts";document.body.appendChild(w);}const t=document.createElement("div");t.className="toast";t.innerHTML=V(I.check2,16)+"<span>"+esc(msg)+"</span>";w.appendChild(t);setTimeout(()=>{t.style.opacity="0";t.style.transform="translateY(8px)";},2400);setTimeout(()=>t.remove(),2800);}
+function closePop(){document.querySelectorAll(".pop,.pop-scrim").forEach(e=>e.remove());}
+function popover(anchor,html){closePop();const sc=document.createElement("div");sc.className="pop-scrim";sc.addEventListener("click",closePop);document.body.appendChild(sc);const p=document.createElement("div");p.className="pop";p.innerHTML=html;document.body.appendChild(p);const r=anchor.getBoundingClientRect();let left=r.right-p.offsetWidth;if(left<10)left=10;let top=r.bottom+8;if(top+p.offsetHeight>window.innerHeight-10)top=Math.max(10,r.top-p.offsetHeight-8);p.style.left=left+"px";p.style.top=top+"px";}
+function openNotifications(){const N=[["rfp","Draft RFP responses needs your review","4h"],["contract","Contract key terms finished model testing","1d"],["vendor","Vendor summaries saved 2.2 hrs this week","2d"]];popover($("#bellBtn"),'<div class="pop-h">Notifications</div>'+N.map(n=>'<button class="pop-item" data-ucgo="'+n[0]+'"><span class="pi-d"></span><span class="pi-b"><b>'+esc(n[1])+'</b><span>'+n[2]+' ago</span></span></button>').join(""));}
+function rowMenu(btn){const id=btn.getAttribute("data-rowmenu"),u=uc(id);if(!u)return;popover(btn,'<button class="pop-item" data-ucgo="'+id+'">'+V(I.cases,16)+'Open use case</button>'+(u.stage<4?'<button class="pop-item" data-advance="'+id+'">'+V(I.arrow,16)+'Move to '+STAGES[u.stage+1]+'</button>':'')+'<button class="pop-item" data-copy="'+id+'">'+V(I.doc,16)+'Copy link</button>');}
+function openModal(title,body,onsubmit,submitLabel){const ov=document.createElement("div");ov.className="modal-ov";ov.innerHTML='<form class="modal"><div class="modal-h"><h3>'+esc(title)+'</h3><button type="button" class="modal-x" aria-label="Close">'+V(I.x,18)+'</button></div><div class="modal-b">'+body+'</div><div class="modal-f"><button type="button" class="btn modal-cancel">Cancel</button><button type="submit" class="cta">'+esc(submitLabel||"Save")+'</button></div></form>';document.body.appendChild(ov);const close=()=>ov.remove();ov.querySelector(".modal-x").onclick=close;ov.querySelector(".modal-cancel").onclick=close;ov.addEventListener("click",e=>{if(e.target===ov)close();});ov.querySelector("form").addEventListener("submit",e=>{e.preventDefault();if(onsubmit(ov)!==false)close();});const f=ov.querySelector("input,select");if(f)f.focus();}
+function openNewModal(){openModal("New use case",'<label class="lblx" for="ncn">Name</label><input id="ncn" class="field" placeholder="e.g. Summarize support tickets" required><label class="lblx" for="nct" style="margin-top:14px">Team</label><div class="selw"><select id="nct">'+TEAMS.map(t=>'<option>'+t+'</option>').join("")+'</select>'+V(I.chev,15)+'</div><label class="lblx" for="nco" style="margin-top:14px">Owner</label><input id="nco" class="field" placeholder="Full name" required>',ov=>{const name=ov.querySelector("#ncn").value.trim(),team=ov.querySelector("#nct").value,owner=ov.querySelector("#nco").value.trim();if(!name||!owner){toast("Add a name and owner");return false;}const id="uc"+Date.now();UC.unshift({id,name,team,stage:0,owner,saved:0,meas:false,updated:"just now",note:"Submitted",flag:false,ci:UC.length%AVC.length,summary:"Newly submitted through intake. Detail is added as it moves through the pipeline."});toast("Use case created");openUC(id);return true;},"Create use case");}
+function openInvite(){openModal("Invite a member",'<label class="lblx" for="ivn">Name</label><input id="ivn" class="field" placeholder="Full name" required><label class="lblx" for="ive" style="margin-top:14px">Email</label><input id="ive" class="field" type="email" placeholder="name@example.co" required><label class="lblx" for="ivr" style="margin-top:14px">Role</label><div class="selw"><select id="ivr"><option>Viewer</option><option>Editor</option><option>Admin</option></select>'+V(I.chev,15)+'</div>',ov=>{const name=ov.querySelector("#ivn").value.trim(),email=ov.querySelector("#ive").value.trim(),role=ov.querySelector("#ivr").value;if(!name||!email){toast("Add a name and email");return false;}MEMBERS.push([name,email,role,role==="Admin"?"b-pri":"b-neu"]);toast("Invitation sent to "+email);if(state.view==="members")render();return true;},"Send invite");}
 
 /* ---------------- render dispatch ---------------- */
 const VIEWS={overview:vOverview,usecases:vUseCases,detail:vDetail,prompts:vPrompts,training:vTraining,reports:vReports,members:vMembers,settings:vSettings};
@@ -585,6 +621,10 @@ function runPal(i){const it=palItems[i];if(!it)return;closePal();it.t==="p"?go(i
 function closeNav(){$("#app").classList.remove("open");$("#scrim").classList.remove("on");}
 document.addEventListener("click",e=>{const t=e.target;
   const nav=t.closest("[data-nav]");if(nav){e.preventDefault();go(nav.getAttribute("data-nav"));return;}
+  const rm=t.closest("[data-rowmenu]");if(rm){rowMenu(rm);return;}
+  const pg=t.closest("[data-ucgo]");if(pg){closePop();openUC(pg.getAttribute("data-ucgo"));return;}
+  const adv=t.closest("[data-advance]");if(adv){const au=uc(adv.getAttribute("data-advance"));if(au&&au.stage<4)au.stage++;closePop();toast("Moved to "+STAGES[au.stage]);render();return;}
+  const cp=t.closest("[data-copy]");if(cp){closePop();try{navigator.clipboard.writeText(location.href);}catch(_){}toast("Link copied");return;}
   const u=t.closest("[data-uc]");if(u){openUC(u.getAttribute("data-uc"));return;}
   const pr=t.closest("[data-prompt]");if(pr){state.promptId=pr.getAttribute("data-prompt");state.promptTab="library";render();return;}
   const pt=t.closest("[data-ptab]");if(pt){state.promptTab=pt.getAttribute("data-ptab");render();return;}
@@ -596,7 +636,8 @@ document.addEventListener("click",e=>{const t=e.target;
   const sg=t.closest("[data-seg] button");if(sg){sg.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));sg.setAttribute("aria-pressed","true");return;}
   const ac=t.closest("[data-act]");if(ac){act(ac.getAttribute("data-act"),ac);return;}
   if(t.closest("#searchBtn")){openPal();return;}
-  if(t.closest("#newBtn")){openUC("survey");return;}
+  if(t.closest("#newBtn")){openNewModal();return;}
+  if(t.closest("#bellBtn")){openNotifications();return;}
   if(t.closest("#burger")){$("#app").classList.toggle("open");$("#scrim").classList.toggle("on");return;}
   if(t===$("#scrim")){closeNav();return;}
   if(t.closest("#overlay")&&!t.closest(".palette")){closePal();return;}
@@ -604,15 +645,16 @@ document.addEventListener("click",e=>{const t=e.target;
 function act(name,el){
   if(name==="clear"){state.fStage="all";state.fTeam="all";render();}
   else if(name==="run"){prm(state.promptId).tested=true;render();}
-  else if(name==="report"){el.innerHTML="Shared "+V(I.check2,14);setTimeout(()=>render(),1100);}
-  else if(name==="savekey"){const k=$("#sk");try{if(k&&k.value)localStorage.setItem("demoKey","set");}catch(_){}el.textContent="Saved";setTimeout(()=>{el.textContent="Save key";},1300);}
+  else if(name==="report"){el.innerHTML="Shared "+V(I.check2,14);toast("Report link copied to clipboard");try{navigator.clipboard.writeText(location.href);}catch(_){}setTimeout(()=>render(),1100);}
+  else if(name==="savekey"){const k=$("#sk");try{if(k&&k.value)localStorage.setItem("demoKey","set");}catch(_){}el.textContent="Saved";toast("API key saved to this browser");setTimeout(()=>{el.textContent="Save key";},1300);}
+  else if(name==="invite"){openInvite();}
 }
 document.addEventListener("change",e=>{if(e.target.id==="fStage"){state.fStage=e.target.value;render();}if(e.target.id==="fTeam"){state.fTeam=e.target.value;render();}});
 document.addEventListener("input",e=>{if(e.target.id==="palInput")buildPal(e.target.value);if(e.target.id==="pq")renderPResults(e.target.value);});
 document.addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPal();return;}
   const open=$("#overlay").classList.contains("on");
-  if(e.key==="Escape"){if(open)closePal();closeNav();return;}
+  if(e.key==="Escape"){if(open)closePal();closePop();document.querySelectorAll(".modal-ov").forEach(m=>m.remove());closeNav();return;}
   if(open){if(e.key==="ArrowDown"){e.preventDefault();palSel=Math.min(palItems.length-1,palSel+1);markSel();}else if(e.key==="ArrowUp"){e.preventDefault();palSel=Math.max(0,palSel-1);markSel();}else if(e.key==="Enter"){e.preventDefault();runPal(palSel);}}
 });
 
