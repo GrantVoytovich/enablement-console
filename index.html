@@ -1,0 +1,623 @@
+<title>Enablement console</title>
+<meta name="description" content="Internal console for moving AI use cases from intake to measured impact.">
+<style>
+/* Friendly admin console: white cards, soft shadows, rounded corners, indigo primary with a small accent set.
+   One system across every page — stats, charts, pipeline board, five-stage detail, prompt lab, reports. */
+:root{
+  --canvas:#F5F6FB; --card:#FFFFFF;
+  --txt:#2B2F42; --txt-2:#5A6072; --muted:#8A90A2; --line:#EEF0F6; --line-2:#E6E8F0;
+  --primary:#5E63E6; --primary-2:#8A6BF0; --primary-weak:#EEEEFC; --primary-ink:#FFFFFF;
+  --success:#1FBF75; --success-bg:#E6F8EF; --info:#2BB7E6; --info-bg:#E4F6FC;
+  --warning:#F5A33B; --warning-bg:#FDF2E3; --danger:#F15B6C; --danger-bg:#FDEBED;
+  --shadow:0 6px 20px rgba(45,48,90,.06),0 1px 3px rgba(45,48,90,.04);
+  --shadow-sm:0 2px 8px rgba(45,48,90,.05);
+  --shadow-pop:0 12px 32px rgba(45,48,90,.14);
+  --r:16px; --r-md:12px; --r-sm:9px;
+  color-scheme:light;
+  --f:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fd:"Plus Jakarta Sans",Inter,sans-serif;
+  font-family:var(--f);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--canvas);color:var(--txt);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+input,select{font:inherit;color:var(--txt)}
+a{color:var(--primary);text-decoration:none}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+.tnum{font-variant-numeric:tabular-nums}
+.dn{font-family:var(--fd);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+.app{display:flex;height:100%;overflow:hidden}
+
+/* ---------- sidebar ---------- */
+.side{width:252px;flex:0 0 252px;background:var(--card);display:flex;flex-direction:column;border-right:1px solid var(--line);transition:transform .2s ease}
+.logo{display:flex;align-items:center;gap:11px;padding:20px 20px 18px}
+.logo .mk{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--primary-2));display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 10px rgba(94,99,230,.35)}
+.logo b{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-.01em}
+.logo b small{display:block;font-family:var(--f);font-weight:500;font-size:11px;color:var(--muted)}
+.nav{flex:1;overflow:auto;padding:6px 12px}
+.nav .grp{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:16px 10px 6px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-sm);color:var(--txt-2);font-weight:500;font-size:14px;text-decoration:none;margin-bottom:2px}
+.nav a:hover{background:var(--canvas);color:var(--txt)}
+.nav a.on{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 6px 14px rgba(94,99,230,.3);font-weight:600}
+.nav a .ic{display:inline-flex;color:var(--muted);flex:0 0 18px}
+.nav a:hover .ic{color:var(--txt-2)} .nav a.on .ic{color:#fff}
+.nav a .cnt{margin-left:auto;font-size:11px;font-weight:700;background:var(--canvas);color:var(--txt-2);border-radius:7px;padding:1px 7px}
+.nav a.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+.help{margin:12px;padding:16px;border-radius:var(--r-md);background:linear-gradient(150deg,#2B2F42,#3A2F6B);color:#fff}
+.help h4{font-family:var(--fd);font-size:14px;margin:0 0 4px}
+.help p{margin:0 0 12px;font-size:12px;color:rgba(255,255,255,.72);line-height:1.5}
+.help button{background:#fff;color:#2B2F42;font-size:12.5px;font-weight:700;border-radius:8px;padding:8px 12px;width:100%}
+.me{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
+.me .av{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:linear-gradient(135deg,#6DD3A8,#1FBF75);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.me .mm{min-width:0;flex:1}
+.me .mm b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me .mm span{display:block;font-size:11px;color:var(--muted)}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:16px max(16px,env(safe-area-inset-left,0));padding-right:max(16px,env(safe-area-inset-right,0))}
+.burger{display:none;width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm);align-items:center;justify-content:center;color:var(--txt-2)}
+.top .h{flex:1;min-width:0}
+.top .h .bc{font-size:12px;color:var(--muted);font-weight:500;display:flex;gap:5px;align-items:center}
+.top .h .bc button{color:var(--muted);font-weight:500}.top .h .bc button:hover{color:var(--txt-2)}
+.top .h h1{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:-.01em;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm);color:var(--muted);width:230px;max-width:40vw}
+.search .kbd{margin-left:auto}
+.kbd{font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
+.icbtn{width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm);display:inline-flex;align-items:center;justify-content:center;color:var(--txt-2);position:relative}
+.icbtn .dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:2px solid var(--card)}
+.cta{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 6px 16px rgba(94,99,230,.3);white-space:nowrap}
+.cta:hover{filter:brightness(1.05)}
+.cta.sm,.btn.sm{height:34px;font-size:13px;padding:0 13px}
+.btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:12px;background:var(--card);border:1px solid var(--line-2);font-size:13.5px;font-weight:600;color:var(--txt)}
+.btn:hover{background:var(--canvas)} .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+.scroll{flex:1;overflow:auto}
+.content{padding:4px max(16px,env(safe-area-inset-left,0)) 36px;padding-right:max(16px,env(safe-area-inset-right,0));max-width:1320px}
+.phead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:6px 0 18px}
+.phead h2{font-family:var(--fd);font-size:20px;font-weight:700;margin:0}
+.phead p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
+
+/* ---------- stat cards ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.stat .row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.stat .lab{font-size:12.5px;color:var(--muted);font-weight:600}
+.stat .chip{width:46px;height:46px;flex:0 0 46px;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff}
+.chip.ci{background:linear-gradient(135deg,var(--primary),var(--primary-2))}
+.chip.cs{background:linear-gradient(135deg,#34D89A,var(--success))}
+.chip.cf{background:linear-gradient(135deg,#43C8EF,var(--info))}
+.chip.cw{background:linear-gradient(135deg,#F9BE63,var(--warning))}
+.stat .n{font-family:var(--fd);font-weight:700;font-size:30px;letter-spacing:-.02em;margin-top:8px;line-height:1}
+.stat .delta{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;margin-top:9px}
+.stat .delta.up{color:var(--success)} .stat .delta.warn{color:var(--warning)} .stat .delta.info{color:var(--info)}
+.stat .delta span{color:var(--muted);font-weight:500}
+
+/* ---------- cards / charts ---------- */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-pad{padding:20px}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 6px}
+.card-h h3{font-family:var(--fd);font-size:16px;font-weight:700;margin:0}
+.card-h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin-bottom:18px}
+.seg{display:inline-flex;background:var(--canvas);border-radius:10px;padding:3px}
+.seg button{font-size:12.5px;font-weight:600;color:var(--muted);padding:6px 12px;border-radius:7px;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:var(--shadow-sm)}
+.area-wrap{padding:6px 10px 2px} .area-wrap svg{width:100%;height:auto;display:block}
+.legend-x{display:flex;justify-content:space-between;padding:0 14px 16px}
+.legend-x span{font-size:11px;color:var(--muted)}
+.donut-wrap{padding:8px 20px 20px;display:flex;flex-direction:column;align-items:center}
+.donut{position:relative;width:170px;height:170px}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .mid b{font-family:var(--fd);font-size:30px;font-weight:700;line-height:1}
+.donut .mid span{font-size:11.5px;color:var(--muted)}
+.dleg{width:100%;margin-top:14px;display:flex;flex-direction:column;gap:9px}
+.dleg .li{display:flex;align-items:center;gap:9px;font-size:13px}
+.dleg .sw{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
+.dleg .li .nm{color:var(--txt-2)} .dleg .li .ct{margin-left:auto;font-weight:700;font-family:var(--fd)}
+
+/* ---------- badges / table ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.badge .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-neu{background:#F0F1F5;color:#6B7183}.b-info{background:var(--info-bg);color:#1489B0}
+.b-pri{background:var(--primary-weak);color:var(--primary)}.b-warn{background:var(--warning-bg);color:#B9741A}
+.b-ok{background:var(--success-bg);color:#108A53}
+.tcard{overflow:hidden}.tscroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+thead th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:12px 20px;border-bottom:1px solid var(--line)}
+thead th.r,tbody td.r{text-align:right}
+tbody td{padding:14px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.clk{cursor:pointer}
+tbody tr.clk:hover td{background:var(--canvas)}
+.uc{display:flex;align-items:center;gap:12px}
+.uc .av{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.uc .nm{font-weight:600}.uc .tm{font-size:12px;color:var(--muted);margin-top:1px}
+.prog{display:flex;align-items:center;gap:10px}
+.prog .bar{flex:1;height:6px;border-radius:999px;background:var(--line-2);overflow:hidden;min-width:64px}
+.prog .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--primary-2))}
+.prog .pc{font-size:12px;color:var(--muted);font-weight:600;width:34px}
+.hrs{font-family:var(--fd);font-weight:700}.hrs.ok{color:var(--success)}.hrs.mut{color:var(--muted);font-weight:500}
+.kebab{color:var(--muted);padding:6px;border-radius:8px}.kebab:hover{background:var(--canvas);color:var(--txt)}
+.card-foot{padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.card-foot .link{color:var(--primary);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.avatar{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--primary-weak);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.owner{display:flex;align-items:center;gap:9px}
+
+/* ---------- toolbar / filters ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.selw{position:relative}
+.selw select{appearance:none;height:38px;padding:0 32px 0 13px;border-radius:10px;background:var(--card);box-shadow:var(--shadow-sm);font-size:13px;font-weight:600;color:var(--txt);border:0}
+.selw svg{position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+.spacer{margin-left:auto}
+
+/* ---------- board ---------- */
+.board{display:grid;grid-template-columns:repeat(5,minmax(224px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{min-width:0;display:flex;flex-direction:column;gap:11px}
+.col-h{display:flex;align-items:center;gap:9px;padding:0 2px}
+.col-h .d{width:9px;height:9px;border-radius:50%}
+.col-h .nm{font-family:var(--fd);font-size:13.5px;font-weight:700}
+.col-h .ct{font-size:11.5px;font-weight:700;color:var(--muted);background:var(--card);box-shadow:var(--shadow-sm);border-radius:7px;padding:1px 8px}
+.bcard{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-sm);padding:14px;text-align:left;width:100%;display:flex;flex-direction:column;gap:10px}
+.bcard:hover{box-shadow:var(--shadow)}
+.bcard .bt{font-size:14px;font-weight:600;line-height:1.3}
+.bcard .bd{font-size:12.5px;color:var(--muted);line-height:1.5}
+.bcard .bf{display:flex;align-items:center;gap:8px;padding-top:11px;border-top:1px solid var(--line)}
+.bcard .bf .right{margin-left:auto}
+
+/* ---------- stepper / detail ---------- */
+.stepper{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 20px;overflow-x:auto}
+.stepper li{flex:1 1 0;min-width:140px}
+.step{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border-radius:var(--r-md);background:var(--card);box-shadow:var(--shadow-sm);text-align:left}
+.step:hover{box-shadow:var(--shadow)}
+.step[aria-current="step"]{background:linear-gradient(135deg,rgba(94,99,230,.1),rgba(138,107,240,.08));box-shadow:inset 0 0 0 1.5px var(--primary)}
+.step .mk{width:26px;height:26px;flex:0 0 26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:12px;font-weight:700;background:var(--canvas);color:var(--muted)}
+.step.done .mk{background:linear-gradient(135deg,#34D89A,var(--success));color:#fff}
+.step[aria-current="step"] .mk{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff}
+.step .sl{min-width:0}
+.step .sl .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step .sl .ss{font-size:11px;color:var(--muted)}
+.step[aria-current="step"] .sl .nm{color:var(--primary)}
+.detail{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.detail .main-col{flex:999 1 500px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.detail .side-col{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.rowline{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;align-items:center;padding:13px 15px;border-radius:var(--r-md);background:var(--canvas)}
+.rowline .lead{flex:1 1 260px;font-size:14px;min-width:0}.rowline .lead b{font-weight:600}
+.facts .fact{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.facts .fact:first-child{border-top:0;padding-top:0}
+.facts .k{font-size:13px;color:var(--muted)}.facts .v{font-size:13px;font-weight:600;text-align:right}
+.nextcard{padding:18px;border-radius:var(--r);background:linear-gradient(140deg,#2B2F42,#3A2F6B);color:#fff}
+.nextcard .el{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#C9C4F5}
+.nextcard .nx{font-size:14px;margin-top:7px;line-height:1.5;color:rgba(255,255,255,.9)}
+.stage-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.minibars{display:flex;gap:12px;align-items:flex-end;height:120px;margin-top:8px;border-bottom:1px solid var(--line-2);padding-bottom:1px}
+.minibars .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.minibars .c b{font-family:var(--fd);font-size:13px}
+.minibars .c i{width:100%;max-width:46px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--primary),var(--primary-2))}
+.minibars .c.g i{background:var(--line-2)}
+.minibars-x{display:flex;gap:12px;padding-top:7px}.minibars-x span{flex:1;text-align:center;font-size:11.5px;color:var(--muted)}
+
+/* ---------- prompt lab ---------- */
+.lab{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.lab .list{flex:1 1 280px;max-width:340px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.lab .work{flex:999 1 500px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.field{height:40px;width:100%;padding:0 13px;border-radius:10px;background:var(--card);box-shadow:var(--shadow-sm);border:0;font-size:14px}
+.pcard{text-align:left;width:100%;padding:14px;border-radius:var(--r-md);background:var(--card);box-shadow:var(--shadow-sm);display:block}
+.pcard:hover{box-shadow:var(--shadow)}
+.pcard[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--primary),var(--shadow-sm)}
+.pcard .pt{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pcard .pd{font-size:12.5px;color:var(--muted);margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.tag{font-size:11px;color:var(--txt-2);background:var(--canvas);padding:2px 8px;border-radius:999px}
+.prompt-pre{margin:16px 0 0;padding:16px;border-radius:var(--r-md);background:#23263A;color:#E7E9F5;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.chk{height:32px;padding:0 12px;border-radius:999px;font-size:12.5px;background:var(--canvas);color:var(--txt-2);font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chk[aria-pressed="true"]{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff}
+.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px}
+.mcard{padding:16px;border-radius:var(--r-md);background:var(--card);box-shadow:var(--shadow-sm)}
+.mcard.best{background:linear-gradient(140deg,rgba(94,99,230,.1),rgba(138,107,240,.06));box-shadow:inset 0 0 0 1.5px var(--primary)}
+.mcard .mh{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.mcard .mr{font-family:var(--fd);font-size:28px;font-weight:700;margin-top:6px}
+.mcard .mp{font-size:12px;color:var(--muted)}
+
+/* ---------- training / reports / settings ---------- */
+.grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.repbar{display:flex;align-items:center;gap:14px}
+.repbar .rl{width:170px;flex:0 0 170px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.repbar .rt{flex:1;min-width:0}
+.repbar .rt i{display:block;height:24px;border-radius:7px;background:linear-gradient(90deg,var(--primary),var(--primary-2));min-width:36px}
+.repbar .rv{width:72px;text-align:right;font-family:var(--fd);font-weight:700;font-size:14px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.lblx{font-size:12px;font-weight:600;color:var(--txt-2);display:block;margin-bottom:6px}
+.member{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.member:first-child{border-top:0}
+.empty{padding:44px 20px;text-align:center;color:var(--txt-2)}
+.empty h3{font-family:var(--fd);color:var(--txt);margin:0 0 6px}
+.empty p{margin:0 0 16px;color:var(--muted)}
+.sk{background:linear-gradient(90deg,#EEF0F6 25%,#E4E7F0 37%,#EEF0F6 63%);background-size:400% 100%;animation:sh 1.3s infinite;border-radius:6px}
+@keyframes sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+
+/* ---------- command palette ---------- */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(43,47,66,.4);display:none;align-items:flex-start;justify-content:center;padding:13vh 16px 16px}
+.overlay.on{display:flex}
+.palette{width:100%;max-width:560px;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-pop);overflow:hidden}
+.palette-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted)}
+.palette-in input{flex:1;border:0;background:none;outline:none;font-size:15px;color:var(--txt)}
+.palette-list{max-height:52vh;overflow:auto;padding:8px}
+.p-group{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 10px 4px}
+.p-item{display:flex;align-items:center;gap:11px;padding:10px;border-radius:10px;cursor:pointer}
+.p-item .pi-ic{color:var(--muted);display:inline-flex}
+.p-item .pi-sub{margin-left:auto;font-size:12px;color:var(--muted)}
+.p-item[aria-selected="true"]{background:var(--primary-weak)}
+.p-item[aria-selected="true"] .pi-ic{color:var(--primary)}
+.p-empty{padding:24px;text-align:center;color:var(--muted)}
+
+.scrim{position:fixed;inset:0;background:rgba(43,47,66,.4);z-index:40;display:none}.scrim.on{display:block}
+
+@media (max-width:1080px){ .stats{grid-template-columns:repeat(2,1fr)} .charts{grid-template-columns:1fr} }
+@media (max-width:860px){
+  .side{position:fixed;top:0;bottom:0;left:0;z-index:50;transform:translateX(-100%);box-shadow:var(--shadow-pop)}
+  .app.open .side{transform:translateX(0)} .burger{display:inline-flex}
+}
+@media (max-width:560px){ .stats{grid-template-columns:1fr} .search{display:none} .top .h h1{font-size:19px} .repbar .rl{width:120px;flex-basis:120px} }
+</style>
+
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="logo"><span class="mk" id="logoMk"></span><b>Enablement<small>Example Co.</small></b></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="help"><h4>Weekly report</h4><p>Your leadership summary for this week is ready to share.</p><button type="button" data-nav="reports">View report</button></div>
+    <div class="me"><span class="av">PS</span><span class="mm"><b>Priya Shah</b><span>Enablement lead</span></span></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="burger" id="burger" aria-label="Menu"></button>
+      <div class="h"><div class="bc" id="crumb"></div><h1 id="ptitle">Overview</h1></div>
+      <button class="search" id="searchBtn" aria-label="Search (Ctrl K)"><span id="sIco" aria-hidden="true" style="display:inline-flex"></span><span class="s-txt">Search</span><span class="kbd">Ctrl K</span></button>
+      <button class="icbtn" aria-label="Notifications"><span id="bellIco" aria-hidden="true"></span><span class="dot"></span></button>
+      <button class="cta" id="newBtn"><span id="plusIco" aria-hidden="true" style="display:inline-flex"></span>New use case</button>
+    </header>
+    <div class="scroll" id="scroll"><div class="content" id="main"></div></div>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Command menu">
+    <div class="palette-in"><span id="palIcon" aria-hidden="true" style="display:inline-flex"></span>
+      <input id="palInput" placeholder="Jump to a page or use case" aria-label="Search" autocomplete="off"><span class="kbd">Esc</span></div>
+    <div class="palette-list" id="palList" role="listbox"></div>
+  </div>
+</div>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+
+<script>
+"use strict";
+const V=(p,w)=>'<svg viewBox="0 0 24 24" width="'+(w||18)+'" height="'+(w||18)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const I={
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+  cases:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 4v16"/>',
+  prompts:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8.5 11h7M8.5 8h5"/>',
+  train:'<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2.4 9 2.4 12 0v-5"/>',
+  reports:'<path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4.6 15H4.5a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.1-2.7 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 11 4.6V4.5a2 2 0 0 1 4 0 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 19.4 11h.1a2 2 0 0 1 0 4Z"/>',
+  members:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 6.2a3 3 0 0 1 0 5.6M18 20a5.3 5.3 0 0 0-2.3-4.3"/>',
+  search:'<circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.7" y2="16.7"/>',
+  bell:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  check:'<path d="M9 11.5 11.5 14 15.5 9.5"/><circle cx="12" cy="12" r="9"/>',
+  users:'<circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M22 20a6 6 0 0 0-4-5.6"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5M3 18l9 5 9-5" opacity=".55"/>',
+  arrowup:'<path d="M7 17 17 7M8 7h9v9"/>',
+  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  arrow:'<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  arrowl:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+  burst:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  check2:'<polyline points="20 6 9 17 4 12"/>',
+  play:'<polygon points="7 4 20 12 7 20 7 4"/>',
+  doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+  chev:'<polyline points="6 9 12 15 18 9"/>',
+  chevr:'<polyline points="9 18 15 12 9 6"/>'
+};
+const $=s=>document.querySelector(s);
+const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- data ---------------- */
+const STAGES=["Intake","Analyze","Build & Test","Train","Measure"];
+const STG_META=[["Intake","b-neu","#C8CBF5"],["Analyze","b-info","#A8ACEF"],["Build & Test","b-pri","#8A6BF0"],["Train","b-warn","#7579EC"],["Measure","b-ok","#5E63E6"]];
+const TEAMS=["Finance","HR","Operations","Legal","Accounting","Marketing","Sales"];
+const AVC=["linear-gradient(135deg,#7C83F0,#5E63E6)","linear-gradient(135deg,#F9BE63,#F5A33B)","linear-gradient(135deg,#43C8EF,#2BB7E6)","linear-gradient(135deg,#F486A0,#F15B6C)","linear-gradient(135deg,#34D89A,#1FBF75)","linear-gradient(135deg,#9A7BF2,#8A6BF0)","linear-gradient(135deg,#6DD3C8,#2BB7A0)"];
+
+const VENDOR=[
+  {tool:"Use-case intake portal",summary:"The Finance team lead submitted this through the intake form. The portal scored it automatically and routed it to analysis.",
+   rows:[["Problem","an analyst reads 12 vendor reports every Monday and writes a summary for leadership","Submitted","b-neu"],["Time spent","about 3 hours a week","High value","b-ok"],["Data","internal vendor reports, no customer personal data","Low sensitivity","b-ok"],["If it goes wrong","leadership reads a wrong number","Medium risk","b-warn"]],
+   out:["Decision","Approved"],next:"Break the process into steps and decide what to automate."},
+  {tool:"Should we automate this?",summary:"Each step of the Monday routine was timed and scored. Only the parts that fit got automated.",
+   rows:[["Download the 12 reports from email","20 min","Simple automation","b-info"],["Pull the key numbers from each report","90 min","AI agent","b-pri"],["Write the summary for leadership","50 min","AI assist","b-warn"],["Flag unusual vendor issues","20 min","Keep human","b-neu"]],
+   out:["Estimated savings","~2.2 hrs/wk"],next:"Build the extraction and summary prompts and prove they work."},
+  {tool:"Prompt lab",summary:"The extraction and summary prompts were tested on four past weeks of reports, with checks that every number matches the source.",
+   rows:[["Claude","12 of 12 checks passed","100%","b-ok"],["GPT","10 of 12 checks passed","83%","b-warn"],["Local model (free)","6 of 12 checks passed","50%","b-neu"],["Required check","every number matches a source report","Must pass","b-pri"]],
+   out:["Chosen setup","Claude"],next:"Teach the Finance team the new Monday routine."},
+  {tool:"Training builder",summary:"A 10-minute walkthrough, a one-page cheat sheet and a 30-minute office hour for the Finance team.",
+   rows:[["Lesson","the new Monday routine, start to finish","10 min","b-neu"],["Practice","review an AI summary and catch a planted mistake","3 exercises","b-neu"],["Cheat sheet","what the tool does, what to double-check","1 page","b-neu"],["Completed","9 of 11 team members","82%","b-ok"]],
+   out:["Team trained","9 of 11"],next:"Track usage, accuracy and time saved after launch."},
+  {tool:"Adoption dashboard",summary:"Four weeks after launch, the routine is faster and the team uses it every week.",
+   rows:[["Monday routine","3.0 hrs before, 0.8 hrs after","Saved 2.2 hrs/wk","b-ok"],["Spot-checked numbers","47 of 48 correct; the miss was caught in review","98%","b-ok"],["Team feedback","“I read the summary instead of writing it.”","Positive","b-ok"],["Next","roll the same setup out to Operations","Scale","b-info"]],
+   bars:[["Week 1",4],["Week 2",7],["Week 3",9],["Week 4",11]],
+   out:["Hours saved / year","~105"],next:"Operations submits a similar use case, and the cycle repeats."}
+];
+const UC=[
+  {id:"vendor",name:"Weekly vendor report summaries",team:"Finance",stage:4,owner:"Priya Shah",saved:2.2,meas:true,updated:"2 days ago",note:"Live 4 weeks",detail:VENDOR,ci:0},
+  {id:"jobposts",name:"Job posting drafts",team:"HR",stage:4,owner:"Marcus Lee",saved:1.5,meas:true,updated:"5 days ago",note:"Live 6 weeks",ci:1,
+   summary:"Live for six weeks. HR drafts a first job posting from the role brief, then edits before it goes out."},
+  {id:"notes",name:"Meeting notes to tasks",team:"Operations",stage:3,owner:"Dana Kim",saved:1.8,meas:false,updated:"1 day ago",note:"6 of 14 trained",ci:2,
+   summary:"Turns raw meeting notes into owned action items. Rolling out training to the Operations team now."},
+  {id:"contract",name:"Contract key terms",team:"Legal",stage:2,owner:"Sam Ortiz",saved:1.2,meas:false,updated:"3 hours ago",note:"Testing 3 models",ci:3,
+   summary:"Extracts renewal and termination terms from contracts. Being tested across three models for accuracy."},
+  {id:"invoice",name:"Invoice data entry",team:"Accounting",stage:1,owner:"Tom Becker",saved:0,meas:false,updated:"6 hours ago",note:"Scoring steps",ci:4,
+   summary:"Each step of invoice processing is being timed and scored to decide what to automate and what to keep human."},
+  {id:"rfp",name:"Draft RFP responses",team:"Sales",stage:0,owner:"Will Pérez",saved:0,meas:false,updated:"4 days ago",note:"Needs review",flag:true,ci:5,
+   summary:"Submitted by Sales. Reuses past winning answers to draft first-pass RFP replies. Waiting on review."},
+  {id:"survey",name:"Summarize customer survey comments",team:"Marketing",stage:0,owner:"Rosa Nguyen",saved:0,meas:false,updated:"2 days ago",note:"Submitted",ci:6,
+   summary:"Submitted by Marketing. Groups thousands of free-text survey comments into themes for the monthly review."}
+];
+const uc=id=>UC.find(u=>u.id===id);
+const PROMPTS=[
+  {id:"contract",title:"Contract key terms",task:"Summarize documents",author:"Sam Ortiz",tags:["legal","summary"],tested:true,
+   prompt:"Summarize the key terms of this contract in under 80 words.\nAlways state the renewal terms and how either side can terminate.\n\nContract:\n{{contract_text}}",
+   checks:[["includes “renew”"],["includes “terminat…”"],["max 80 words"]],models:[["Claude",100,true],["GPT",83,false],["Local (Ollama)",50,false]]},
+  {id:"followup",title:"Polite follow-up email",task:"Draft messages",author:"Rosa Nguyen",tags:["email","writing"],tested:true,
+   prompt:"Write a short, friendly follow-up email to {{name}} about {{topic}}.\nThank them, restate the ask in one sentence, keep it under 90 words.\nNever sound pushy.",
+   checks:[["includes “thank”"],["excludes “ASAP”"],["max 90 words"]],models:[["Claude",100,true],["GPT",67,false],["Local (Ollama)",67,false]]},
+  {id:"invoice",title:"Invoice fields to JSON",task:"Extract data",author:"Tom Becker",tags:["data","json"],tested:false,
+   prompt:"Extract vendor, invoice_number, date (YYYY-MM-DD) and total from this invoice.\nReturn ONLY valid JSON, no other text.\n\nInvoice:\n{{invoice_text}}",
+   checks:[["valid JSON"],["includes “total”"],["max 40 words"]],models:[["Claude",100,true],["GPT",83,false],["Local (Ollama)",50,false]]}
+];
+const prm=id=>PROMPTS.find(p=>p.id===id);
+const TRAIN=[
+  {uc:"vendor",title:"Weekly vendor report summaries",team:"Finance",done:9,total:11,status:"Live"},
+  {uc:"notes",title:"Meeting notes to tasks",team:"Operations",done:6,total:14,status:"In progress"},
+  {uc:"jobposts",title:"Job posting drafts",team:"HR",done:12,total:12,status:"Live"},
+  {uc:"contract",title:"Contract key terms",team:"Legal",done:0,total:9,status:"Draft"}
+];
+
+/* ---------------- state + nav ---------------- */
+const state={view:"overview",ucId:null,stageIdx:0,fStage:"all",fTeam:"all",ucMode:"table",promptId:"contract",promptTab:"library",promptOff:{}};
+const NAV=[{g:"Menu",items:[["overview","Overview","grid",null],["usecases","Use cases","cases","7"],["prompts","Prompt library","prompts",null],["training","Training","train",null],["reports","Reports","reports",null]]},
+          {g:"Workspace",items:[["members","Members","members",null],["settings","Settings","settings",null]]}];
+const TITLES={overview:"Overview",usecases:"Use cases",prompts:"Prompt library",training:"Training",reports:"Reports",members:"Members",settings:"Settings"};
+
+function renderNav(){
+  $("#nav").innerHTML=NAV.map(s=>'<div class="grp">'+s.g+'</div>'+s.items.map(it=>{
+    const active=(state.view===it[0])||(state.view==="detail"&&it[0]==="usecases");
+    return '<a href="#" class="'+(active?"on":"")+'" data-nav="'+it[0]+'"'+(active?' aria-current="page"':'')+'><span class="ic">'+V(I[it[2]])+'</span>'+it[1]+(it[3]?'<span class="cnt">'+it[3]+'</span>':'')+'</a>';
+  }).join("")).join("");
+}
+function setHead(parts){ // [[label,view|null]...]
+  $("#ptitle").textContent=parts[parts.length-1][0];
+  $("#crumb").innerHTML="Pages"+parts.map((p,i)=>' <span>/</span> '+(i<parts.length-1&&p[1]?'<button data-nav="'+p[1]+'">'+esc(p[0])+'</button>':'<span>'+esc(p[0])+'</span>')).join("");
+}
+
+/* ---------------- shared bits ---------------- */
+function statCards(cards){return '<div class="stats">'+cards.map(s=>'<div class="stat"><div class="row1"><span class="lab">'+s.lab+'</span><span class="chip '+s.chip+'">'+V(I[s.ic],22)+'</span></div><div class="n">'+s.n+'</div><div class="delta '+s.delta+'">'+V(I.arrowup,14)+s.d+' <span>'+s.s+'</span></div></div>').join("")+'</div>';}
+function badge(i){return '<span class="badge '+STG_META[i][1]+'"><span class="d"></span>'+STG_META[i][0]+'</span>';}
+function smooth(p){let d="M"+p[0][0]+","+p[0][1];for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;d+=" C"+(p1[0]+(p2[0]-p0[0])/6)+","+(p1[1]+(p2[1]-p0[1])/6)+" "+(p2[0]-(p3[0]-p1[0])/6)+","+(p2[1]-(p3[1]-p1[1])/6)+" "+p2[0]+","+p2[1];}return d;}
+function areaSVG(ser,max){const W=660,H=240,pl=14,pr=14,pt=18,pb=10;
+  const xs=i=>pl+i*((W-pl-pr)/(ser.length-1)),ys=v=>pt+(1-v/max)*(H-pt-pb);
+  const pts=ser.map((v,i)=>[xs(i),ys(v)]),line=smooth(pts),area=line+" L"+xs(ser.length-1)+","+(H-pb)+" L"+pl+","+(H-pb)+" Z";
+  const grid=[max*.25,max*.5,max*.75,max].map(v=>'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ys(v)+'" y2="'+ys(v)+'" stroke="#EEF0F6"/><text x="'+pl+'" y="'+(ys(v)-4)+'" font-size="10" fill="#B6BAC6">'+(Math.round(v*10)/10)+'h</text>').join("");
+  const last=pts[pts.length-1];
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Hours saved per week trending up to '+ser[ser.length-1]+'"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E63E6" stop-opacity=".28"/><stop offset="1" stop-color="#5E63E6" stop-opacity="0"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#ag)"/><path d="'+line+'" fill="none" stroke="#5E63E6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="5.5" fill="#fff" stroke="#5E63E6" stroke-width="3"/></svg>';}
+function donutSVG(seg){const total=seg.reduce((a,s)=>a+s[1],0),r=62,C=2*Math.PI*r,cx=85,cy=85,gap=3;let off=0,s='<circle cx="85" cy="85" r="62" fill="none" stroke="#F1F2F7" stroke-width="18"/>';
+  seg.forEach(x=>{const len=x[1]/total*C;s+='<circle cx="85" cy="85" r="62" fill="none" stroke="'+x[2]+'" stroke-width="18" stroke-linecap="round" stroke-dasharray="'+Math.max(0,len-gap)+' '+(C-Math.max(0,len-gap))+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 85 85)"/>';off+=len;});return s;}
+
+/* ---------------- views ---------------- */
+function vOverview(){
+  setHead([["Overview",null]]);
+  const live=UC.filter(u=>u.meas), counts=STAGES.map((s,i)=>UC.filter(u=>u.stage===i).length);
+  const stg=STG_META.map((m,i)=>[m[0],counts[i],m[2]]);
+  const rows=UC.slice(0,5);
+  setTimeout(()=>{ if($("#area"))$("#area").innerHTML=areaSVG([2.1,3.4,3.0,4.6,5.1,6.3,6.8,7.9,9.0],10);
+    if($("#donut"))$("#donut").innerHTML=donutSVG(stg); },0);
+  return statCards([
+    {lab:"Hours saved / week",n:"9.0",chip:"ci",ic:"clock",delta:"up",d:"+1.8",s:"vs last month"},
+    {lab:"Use cases live",n:"5",chip:"cs",ic:"check",delta:"up",d:"+2",s:"this quarter"},
+    {lab:"People trained",n:"41",chip:"cf",ic:"users",delta:"info",d:"82%",s:"completion"},
+    {lab:"In the pipeline",n:"7",chip:"cw",ic:"layers",delta:"warn",d:"2",s:"need review"}])+
+  `<div class="charts">
+    <section class="card"><div class="card-h"><div><h3>Hours saved per week</h3><p>Measured across live use cases</p></div>
+      <div class="seg" data-seg role="group" aria-label="Range"><button aria-pressed="false">3M</button><button aria-pressed="true">6M</button><button aria-pressed="false">1Y</button></div></div>
+      <div class="area-wrap" id="area"></div><div class="legend-x">${["Jun","Jul","Aug","Sep","Oct"].map(m=>'<span>'+m+'</span>').join("")}</div></section>
+    <section class="card"><div class="card-h"><div><h3>Pipeline</h3><p>Use cases by stage</p></div></div>
+      <div class="donut-wrap"><div class="donut"><svg id="donut" width="170" height="170" viewBox="0 0 170 170" aria-label="Use cases by stage"></svg><div class="mid"><b class="tnum">7</b><span>use cases</span></div></div>
+      <div class="dleg">${stg.map(s=>'<div class="li"><span class="sw" style="background:'+s[2]+'"></span><span class="nm">'+s[0]+'</span><span class="ct">'+s[1]+'</span></div>').join("")}</div></div></section></div>
+    <section class="card tcard"><div class="card-h"><div><h3>Recently updated</h3><p>Everything in motion right now</p></div>
+      <button class="btn sm" data-nav="usecases">View all ${V(I.arrow,14)}</button></div>
+    <div class="tscroll">${ucTable(rows)}</div></section>`;
+}
+function ucTable(list){
+  return '<table><thead><tr><th>Use case</th><th>Stage</th><th>Owner</th><th>Progress</th><th class="r">Saved / wk</th><th></th></tr></thead><tbody>'+
+    list.map(u=>{const pct=Math.round((u.stage+1)/5*100);
+      const hrs=u.meas?'<span class="hrs ok">~'+u.saved+' hrs</span>':(u.saved?'<span class="hrs mut">est '+u.saved+' hrs</span>':'<span class="hrs mut">—</span>');
+      return '<tr class="clk" data-uc="'+u.id+'"><td><div class="uc"><span class="av" style="background:'+AVC[u.ci]+'">'+ini(u.name)+'</span><div><div class="nm">'+esc(u.name)+'</div><div class="tm">'+u.team+'</div></div></div></td>'+
+      '<td>'+badge(u.stage)+'</td><td>'+esc(u.owner)+'</td><td><div class="prog"><div class="bar"><i style="width:'+pct+'%"></i></div><span class="pc">'+pct+'%</span></div></td>'+
+      '<td class="r">'+hrs+'</td><td class="r"><button class="kebab" aria-label="More">'+V(I.more,16)+'</button></td></tr>';}).join("")+'</tbody></table>';
+}
+function vUseCases(){
+  setHead([["Use cases",null]]);
+  let list=UC.filter(u=>(state.fStage==="all"||u.stage==+state.fStage)&&(state.fTeam==="all"||u.team===state.fTeam));
+  const bar=`<div class="toolbar">
+    <div class="selw"><select id="fStage" aria-label="Stage"><option value="all">All stages</option>${STAGES.map((s,i)=>'<option value="'+i+'"'+(state.fStage==i?' selected':'')+'>'+s+'</option>').join("")}</select>${V(I.chev,15)}</div>
+    <div class="selw"><select id="fTeam" aria-label="Team"><option value="all">All teams</option>${TEAMS.map(t=>'<option'+(state.fTeam===t?' selected':'')+'>'+t+'</option>').join("")}</select>${V(I.chev,15)}</div>
+    <div class="seg spacer" role="group" aria-label="View"><button data-mode="table" aria-pressed="${state.ucMode==="table"}">${V(I.cases,15)}Table</button><button data-mode="board" aria-pressed="${state.ucMode==="board"}">${V(I.grid,15)}Board</button></div></div>`;
+  if(!list.length) return bar+'<div class="card empty"><h3>No matching use cases</h3><p>Nothing in this stage and team. Try clearing a filter.</p><button class="btn" data-act="clear">Clear filters</button></div>';
+  if(state.ucMode==="board"){
+    return bar+'<div class="board">'+STG_META.map((m,i)=>{const col=list.filter(u=>u.stage===i);
+      return '<div class="col"><div class="col-h"><span class="d" style="background:'+m[2]+'"></span><span class="nm">'+m[0]+'</span><span class="ct">'+col.length+'</span></div>'+
+        (col.map(u=>'<button class="bcard" data-uc="'+u.id+'"><div class="bt">'+esc(u.name)+'</div><div class="bd">'+u.team+' · '+esc(u.note)+'</div><div class="bf"><span class="avatar">'+ini(u.owner)+'</span><span class="tm" style="font-size:12px;color:var(--muted)">'+u.updated+'</span>'+(u.meas?'<span class="hrs ok right" style="font-size:12.5px">~'+u.saved+' hrs</span>':'')+'</div></button>').join("")||'<p style="font-size:12px;color:var(--muted);padding:4px">—</p>')+'</div>';}).join("")+'</div>';
+  }
+  return bar+'<section class="card tcard"><div class="tscroll">'+ucTable(list)+'</div></section>';
+}
+function vDetail(){
+  const u=uc(state.ucId); if(!u){state.view="usecases";return vUseCases();}
+  setHead([["Use cases","usecases"],[u.name,null]]);
+  const si=state.stageIdx, d=u.detail?u.detail[si]:null, atCur=si===u.stage;
+  const stepper='<ol class="stepper">'+STAGES.map((s,i)=>{const done=i<u.stage,now=i===si;
+    return '<li><button class="step'+(done?" done":"")+'" data-stage="'+i+'"'+(now?' aria-current="step"':'')+'><span class="mk">'+(done?V(I.check2,14):(i+1))+'</span><span class="sl"><span class="nm">'+s+'</span><span class="ss">'+(i<u.stage?"Done":i===u.stage?"Current":"Upcoming")+'</span></span></button></li>';}).join("")+'</ol>';
+  let body;
+  if(d){
+    body='<section class="card card-pad"><p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)">'+esc(d.tool)+'</p>'+
+      '<h3 style="font-family:var(--fd);font-size:19px;margin:7px 0 8px">'+STAGES[si]+'</h3><p style="margin:0 0 16px;color:var(--txt-2);max-width:60ch">'+esc(d.summary)+'</p>'+
+      '<div style="display:flex;flex-direction:column;gap:9px">'+d.rows.map(r=>'<div class="rowline"><span class="lead"><b>'+esc(r[0])+':</b> <span style="color:var(--muted)">'+esc(r[1])+'</span></span><span class="badge '+r[3]+'">'+esc(r[2])+'</span></div>').join("")+'</div>'+
+      (d.bars?minibars(d.bars):"")+
+      '<div class="stage-actions" style="margin-top:18px"><button class="btn" data-rel="-1"'+(si===0?' disabled':'')+'>'+V(I.arrowl,14)+(si===0?"Intake":STAGES[si-1])+'</button>'+
+      (si<4?'<button class="cta" data-rel="1">Move to '+STAGES[si+1]+' '+V(I.arrow,14)+'</button>':'<button class="cta" data-act="report">Share report '+V(I.arrow,14)+'</button>')+'</div></section>';
+  } else if(atCur){
+    body='<section class="card card-pad"><h3 style="font-family:var(--fd);font-size:19px;margin:0 0 8px">'+STAGES[si]+'</h3><p style="margin:0;color:var(--txt-2);max-width:60ch">'+esc(u.summary||"")+'</p>'+
+      '<div class="stage-actions" style="margin-top:18px"><button class="btn" data-rel="-1"'+(si===0?' disabled':'')+'>'+V(I.arrowl,14)+(si===0?"Intake":STAGES[si-1])+'</button>'+
+      (si<4?'<button class="cta" data-rel="1">Move to '+STAGES[si+1]+' '+V(I.arrow,14)+'</button>':'')+'</div></section>';
+  } else {
+    const done=si<u.stage;
+    body='<section class="card empty"><h3>'+STAGES[si]+(done?" — complete":" — not started")+'</h3><p>'+(done?"This stage is done. ":"This stage opens once the use case reaches it. ")+esc(u.name)+' is currently in '+STAGES[u.stage]+'.</p><button class="btn" data-stage="'+u.stage+'">Go to current stage</button></section>';
+  }
+  const next=d?d.next:(atCur?"Keep moving this use case along the pipeline.":"Reach this stage to see its plan.");
+  const side='<div class="card card-pad"><h3 style="font-family:var(--fd);font-size:15px;margin:0 0 10px">Key facts</h3><div class="facts">'+
+    [["Owner",u.owner],["Team",u.team],["Status",badge(u.stage)],["Est. savings",u.saved?("~"+u.saved+" hrs/wk"):"Not yet estimated"],["Updated",u.updated]].map(f=>'<div class="fact"><span class="k">'+f[0]+'</span><span class="v">'+f[1]+'</span></div>').join("")+'</div></div>'+
+    '<div class="nextcard"><div class="el">Next step</div><div class="nx">'+esc(next)+'</div></div>';
+  return '<div class="phead"><div><div class="bc" style="font-size:12px;color:var(--muted);font-weight:600">'+u.team+' · '+esc(u.note)+'</div><h2 style="margin-top:4px">'+esc(u.name)+'</h2></div></div>'+
+    stepper+'<div class="detail"><div class="main-col">'+body+'</div><div class="side-col">'+side+'</div></div>';
+}
+function minibars(bars){const max=Math.max.apply(null,bars.map(b=>b[1]));
+  return '<div style="margin-top:20px"><div style="font-size:13px;font-weight:600;margin-bottom:6px">Weekly active users after launch</div>'+
+    '<div class="minibars" role="img" aria-label="Weekly active users rose from '+bars[0][1]+' to '+bars[bars.length-1][1]+'">'+bars.map((b,i)=>'<div class="c'+(i<bars.length-1?" g":"")+'"><b>'+b[1]+'</b><i style="height:'+Math.round(b[1]/max*96)+'px"></i></div>').join("")+'</div>'+
+    '<div class="minibars-x">'+bars.map(b=>'<span>'+b[0]+'</span>').join("")+'</div></div>';
+}
+function vPrompts(){
+  setHead([["Prompt library",null]]);
+  const tabs='<div class="seg spacer" role="group"><button data-ptab="library" aria-pressed="'+(state.promptTab==="library")+'">Library</button><button data-ptab="board" aria-pressed="'+(state.promptTab==="board")+'">Leaderboard</button></div>';
+  const head='<div class="phead"><div><h2>Prompt library</h2><p>Reusable prompts, tested against real examples across models.</p></div>'+tabs+'</div>';
+  if(state.promptTab==="board"){
+    return head+'<section class="card tcard"><div class="tscroll"><table><thead><tr><th>Task</th><th>Prompt</th><th>Best model</th><th class="r">Pass rate</th><th class="r">Tested on</th></tr></thead><tbody>'+
+      PROMPTS.map(p=>{const best=p.models.slice().sort((a,b)=>b[1]-a[1])[0];return '<tr class="clk" data-prompt="'+p.id+'"><td style="color:var(--muted)">'+p.task+'</td><td class="nm" style="font-weight:600">'+esc(p.title)+'</td><td>'+best[0]+'</td><td class="r"><span class="badge '+(best[1]>=90?"b-ok":best[1]>=70?"b-warn":"b-neu")+'">'+best[1]+'%</span></td><td class="r" style="color:var(--muted)">'+(p.tested?"2 cases":"Not run")+'</td></tr>';}).join("")+'</tbody></table></div></section>';
+  }
+  const p=prm(state.promptId), active=p.checks.filter((c,i)=>!state.promptOff[p.id+i]);
+  const list='<aside class="list"><label class="lblx" for="pq">Search</label><input id="pq" class="field" type="search" placeholder="Search prompts or tags"><div id="pResults" style="display:flex;flex-direction:column;gap:12px;margin-top:2px"></div></aside>';
+  const work='<div class="work"><section class="card card-pad"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)">'+p.task+' · '+p.author+'</p><h3 style="font-family:var(--fd);font-size:19px;margin-top:6px">'+esc(p.title)+'</h3></div><button class="cta" data-act="run">'+V(I.play,13)+(p.tested?"Run again":"Run tests")+'</button></div>'+
+    '<pre class="prompt-pre">'+esc(p.prompt)+'</pre><div style="margin-top:16px"><div style="font-size:13px;font-weight:600;margin-bottom:9px">Checks every answer must pass <span style="font-weight:400;color:var(--muted)">(click to toggle)</span></div><div class="checks">'+
+    p.checks.map((c,i)=>'<button class="chk" data-chk="'+i+'" aria-pressed="'+(!state.promptOff[p.id+i])+'">'+c[0]+'</button>').join("")+'</div></div></section>'+
+    (p.tested?'<section><div class="models">'+p.models.map(m=>{const total=active.length*2,passed=Math.round(m[1]/100*total);return '<div class="mcard'+(m[2]?" best":"")+'"><div class="mh">'+m[0]+(m[2]?'<span class="badge b-pri">Best</span>':'')+'</div><div class="mr">'+m[1]+'%</div><div class="mp">'+passed+' of '+total+' checks passed</div></div>';}).join("")+'</div><p style="font-size:13px;color:var(--muted);margin-top:14px">Sample results saved with the demo. Add an API key in Settings to run new tests; it stays in your browser.</p></section>'
+      :'<div class="card empty"><h3>Not run yet</h3><p>Press Run tests to compare models on 2 saved test cases.</p></div>')+'</div>';
+  return head+'<div class="lab">'+list+work+'</div>';
+}
+function renderPResults(q){q=(q||"").trim().toLowerCase();const box=$("#pResults");if(!box)return;
+  const list=PROMPTS.filter(p=>!q||(p.title+" "+p.task+" "+p.tags.join(" ")).toLowerCase().includes(q));
+  box.innerHTML=list.length?list.map(p=>'<button class="pcard" data-prompt="'+p.id+'" aria-pressed="'+(p.id===state.promptId)+'"><span class="pt">'+esc(p.title)+'<span style="font-size:12px;font-weight:600;color:'+(p.tested?"var(--success)":"var(--muted)")+'">'+(p.tested?"Tested":"Not run")+'</span></span><span class="pd">'+p.task+'</span><span class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join("")+'</span></button>').join("")
+    :'<p style="font-size:13px;color:var(--muted);padding:6px">No prompts match “'+esc(q)+'”.</p>';
+}
+function vTraining(){
+  setHead([["Training",null]]);
+  return '<div class="phead"><div><h2>Training</h2><p>A short lesson, cheat sheet and office hour turn each solution into a habit.</p></div></div>'+
+    '<div class="grid-cards">'+TRAIN.map(m=>{const pct=Math.round(m.done/m.total*100);
+      return '<div class="card card-pad"><div style="display:flex;justify-content:space-between;gap:10px"><div><div class="nm" style="font-weight:600">'+esc(m.title)+'</div><div class="tm" style="font-size:12px;color:var(--muted)">'+m.team+'</div></div><span class="badge '+(m.status==="Live"?"b-ok":m.status==="Draft"?"b-neu":"b-warn")+'">'+m.status+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;margin:16px 0 7px"><span style="color:var(--muted)">Completed</span><span style="font-weight:700;font-family:var(--fd)">'+m.done+' of '+m.total+' · '+pct+'%</span></div><div class="prog"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
+      '<div style="display:flex;gap:16px;margin-top:14px;font-size:12.5px;color:var(--muted)"><span>'+V(I.doc,14)+' 10-min lesson</span><span>'+V(I.doc,14)+' Cheat sheet</span></div>'+
+      '<button class="btn sm" data-uc="'+m.uc+'" style="margin-top:14px">Open use case '+V(I.arrow,13)+'</button></div>';}).join("")+'</div>';
+}
+function vReports(){
+  setHead([["Reports",null]]);
+  const live=UC.filter(u=>u.meas||u.saved>0).sort((a,b)=>b.saved-a.saved), max=Math.max.apply(null,live.map(u=>u.saved));
+  return statCards([
+    {lab:"Saved / week",n:"9.0",chip:"ci",ic:"clock",delta:"up",d:"+1.8",s:"vs last month"},
+    {lab:"Saved / year",n:"~430",chip:"cs",ic:"check",delta:"up",d:"proj.",s:"at current pace"},
+    {lab:"Spot-check accuracy",n:"98%",chip:"cf",ic:"check",delta:"info",d:"47/48",s:"numbers correct"},
+    {lab:"People trained",n:"41",chip:"cw",ic:"users",delta:"up",d:"82%",s:"completion"}])+
+  '<section class="card card-pad" style="margin-bottom:18px"><h3 style="font-family:var(--fd);font-size:16px;margin:0 0 3px">Hours saved per week, by use case</h3><p style="color:var(--muted);font-size:12.5px;margin:0 0 18px">Only use cases past launch. Direct labels, no legend.</p>'+
+    '<div style="display:flex;flex-direction:column;gap:13px">'+live.map(u=>'<div class="repbar"><div class="rl">'+esc(u.name)+'</div><div class="rt"><i style="width:'+Math.round(u.saved/max*100)+'%"></i></div><div class="rv">'+u.saved+' hrs</div></div>').join("")+'</div></section>'+
+  '<section class="card tcard"><div class="card-h"><div><h3>Live use cases</h3><p>Weekly and annual impact</p></div><button class="btn sm" data-act="report">Share summary '+V(I.arrow,14)+'</button></div><div class="tscroll"><table><thead><tr><th>Use case</th><th>Team</th><th class="r">Hrs / week</th><th class="r">Hrs / year</th><th class="r">Status</th></tr></thead><tbody>'+
+    live.map(u=>'<tr class="clk" data-uc="'+u.id+'"><td class="nm" style="font-weight:600">'+esc(u.name)+'</td><td style="color:var(--muted)">'+u.team+'</td><td class="r hrs ok">'+u.saved+'</td><td class="r">~'+Math.round(u.saved*48)+'</td><td class="r">'+(u.meas?'<span class="badge b-ok">Live</span>':'<span class="badge b-warn">Pilot</span>')+'</td></tr>').join("")+'</tbody></table></div></section>';
+}
+function vMembers(){
+  setHead([["Members",null]]);
+  const M=[["Priya Shah","Finance · Enablement lead","Admin","b-pri"],["Sam Ortiz","Legal","Editor","b-neu"],["Dana Kim","Operations","Editor","b-neu"],["Marcus Lee","HR","Editor","b-neu"],["Tom Becker","Accounting","Viewer","b-neu"],["Rosa Nguyen","Marketing","Viewer","b-neu"]];
+  return '<div class="phead"><div><h2>Members</h2><p>Who can see and move use cases in this workspace.</p></div><button class="cta sm">'+V(I.plus,15)+'Invite</button></div>'+
+    '<section class="card card-pad">'+M.map((m,i)=>'<div class="member"><span class="av" style="width:38px;height:38px;flex-basis:38px;border-radius:11px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:'+AVC[i]+'">'+ini(m[0])+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+m[0]+'</div><div class="tm" style="font-size:12px;color:var(--muted)">'+m[1]+'</div></div><span class="badge '+m[3]+'">'+m[2]+'</span></div>').join("")+'</section>';
+}
+function vSettings(){
+  setHead([["Settings",null]]);
+  return '<div class="phead"><div><h2>Settings</h2><p>Workspace details and model access.</p></div></div><div style="display:flex;flex-direction:column;gap:18px;max-width:760px">'+
+    '<section class="card card-pad"><h3 style="font-family:var(--fd);font-size:16px;margin:0 0 14px">Workspace</h3><div class="form-grid"><div><label class="lblx" for="sn">Name</label><input id="sn" class="field" value="Demo workspace"></div><div><label class="lblx" for="so">Organization</label><input id="so" class="field" value="Example Co."></div></div></section>'+
+    '<section class="card card-pad"><h3 style="font-family:var(--fd);font-size:16px;margin:0 0 5px">Model access</h3><p style="color:var(--muted);font-size:13px;margin:0 0 12px">Add a key to run new prompt tests. Stored in your browser only.</p><label class="lblx" for="sk">API key</label><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="sk" class="field" type="password" placeholder="Not set — demo results shown" style="flex:1;min-width:200px"><button class="btn" data-act="savekey">Save key</button></div></section>'+
+    '<section class="card card-pad"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-family:var(--fd);font-size:16px;margin:0">Team</h3><button class="btn sm" data-nav="members">Manage members '+V(I.arrow,13)+'</button></div></section></div>';
+}
+
+/* ---------------- render dispatch ---------------- */
+const VIEWS={overview:vOverview,usecases:vUseCases,detail:vDetail,prompts:vPrompts,training:vTraining,reports:vReports,members:vMembers,settings:vSettings};
+function render(){ $("#main").innerHTML=(VIEWS[state.view]||vOverview)(); renderNav(); $("#scroll").scrollTop=0;
+  if(state.view==="prompts"&&state.promptTab==="library") renderPResults(""); }
+function go(v){state.view=v;closeNav();render();}
+function openUC(id){state.ucId=id;const u=uc(id);state.stageIdx=u?u.stage:0;state.view="detail";closeNav();render();}
+
+/* ---------------- command palette ---------------- */
+const PAL=[["Overview","overview","grid"],["Use cases","usecases","cases"],["Prompt library","prompts","prompts"],["Training","training","train"],["Reports","reports","reports"],["Members","members","members"],["Settings","settings","settings"]];
+let palItems=[],palSel=0;
+function openPal(){$("#overlay").classList.add("on");$("#overlay").setAttribute("aria-hidden","false");const i=$("#palInput");i.value="";buildPal("");i.focus();}
+function closePal(){$("#overlay").classList.remove("on");$("#overlay").setAttribute("aria-hidden","true");}
+function buildPal(q){q=q.trim().toLowerCase();const pages=PAL.filter(p=>!q||p[0].toLowerCase().includes(q)),ucs=UC.filter(u=>!q||(u.name+" "+u.team).toLowerCase().includes(q));palItems=[];let h="";
+  if(pages.length){h+='<div class="p-group">Pages</div>';pages.forEach(p=>{palItems.push({t:"p",v:p[1]});h+='<div class="p-item" role="option" data-pi="'+(palItems.length-1)+'"><span class="pi-ic">'+V(I[p[2]])+'</span>'+p[0]+'</div>';});}
+  if(ucs.length){h+='<div class="p-group">Use cases</div>';ucs.forEach(u=>{palItems.push({t:"u",v:u.id});h+='<div class="p-item" role="option" data-pi="'+(palItems.length-1)+'"><span class="pi-ic">'+V(I.cases)+'</span>'+esc(u.name)+'<span class="pi-sub">'+u.team+'</span></div>';});}
+  if(!palItems.length)h='<div class="p-empty">No matches for “'+esc(q)+'”</div>';
+  $("#palList").innerHTML=h;palSel=0;markSel();}
+function markSel(){document.querySelectorAll(".p-item").forEach((el,i)=>el.setAttribute("aria-selected",i===palSel));const c=document.querySelector('.p-item[aria-selected="true"]');if(c)c.scrollIntoView({block:"nearest"});}
+function runPal(i){const it=palItems[i];if(!it)return;closePal();it.t==="p"?go(it.v):openUC(it.v);}
+
+/* ---------------- events ---------------- */
+function closeNav(){$("#app").classList.remove("open");$("#scrim").classList.remove("on");}
+document.addEventListener("click",e=>{const t=e.target;
+  const nav=t.closest("[data-nav]");if(nav){e.preventDefault();go(nav.getAttribute("data-nav"));return;}
+  const u=t.closest("[data-uc]");if(u){openUC(u.getAttribute("data-uc"));return;}
+  const pr=t.closest("[data-prompt]");if(pr){state.promptId=pr.getAttribute("data-prompt");state.promptTab="library";render();return;}
+  const pt=t.closest("[data-ptab]");if(pt){state.promptTab=pt.getAttribute("data-ptab");render();return;}
+  const md=t.closest("[data-mode]");if(md){state.ucMode=md.getAttribute("data-mode");render();return;}
+  const st=t.closest("[data-stage]");if(st){state.stageIdx=+st.getAttribute("data-stage");render();return;}
+  const rl=t.closest("[data-rel]");if(rl){state.stageIdx=Math.max(0,Math.min(4,state.stageIdx+ +rl.getAttribute("data-rel")));render();return;}
+  const ck=t.closest("[data-chk]");if(ck){const k=state.promptId+ck.getAttribute("data-chk");state.promptOff[k]=!state.promptOff[k];render();return;}
+  const pi=t.closest("[data-pi]");if(pi){runPal(+pi.getAttribute("data-pi"));return;}
+  const sg=t.closest("[data-seg] button");if(sg){sg.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));sg.setAttribute("aria-pressed","true");return;}
+  const ac=t.closest("[data-act]");if(ac){act(ac.getAttribute("data-act"),ac);return;}
+  if(t.closest("#searchBtn")){openPal();return;}
+  if(t.closest("#newBtn")){openUC("survey");return;}
+  if(t.closest("#burger")){$("#app").classList.toggle("open");$("#scrim").classList.toggle("on");return;}
+  if(t===$("#scrim")){closeNav();return;}
+  if(t.closest("#overlay")&&!t.closest(".palette")){closePal();return;}
+});
+function act(name,el){
+  if(name==="clear"){state.fStage="all";state.fTeam="all";render();}
+  else if(name==="run"){prm(state.promptId).tested=true;render();}
+  else if(name==="report"){el.innerHTML="Shared "+V(I.check2,14);setTimeout(()=>render(),1100);}
+  else if(name==="savekey"){const k=$("#sk");try{if(k&&k.value)localStorage.setItem("demoKey","set");}catch(_){}el.textContent="Saved";setTimeout(()=>{el.textContent="Save key";},1300);}
+}
+document.addEventListener("change",e=>{if(e.target.id==="fStage"){state.fStage=e.target.value;render();}if(e.target.id==="fTeam"){state.fTeam=e.target.value;render();}});
+document.addEventListener("input",e=>{if(e.target.id==="palInput")buildPal(e.target.value);if(e.target.id==="pq")renderPResults(e.target.value);});
+document.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPal();return;}
+  const open=$("#overlay").classList.contains("on");
+  if(e.key==="Escape"){if(open)closePal();closeNav();return;}
+  if(open){if(e.key==="ArrowDown"){e.preventDefault();palSel=Math.min(palItems.length-1,palSel+1);markSel();}else if(e.key==="ArrowUp"){e.preventDefault();palSel=Math.max(0,palSel-1);markSel();}else if(e.key==="Enter"){e.preventDefault();runPal(palSel);}}
+});
+
+/* ---------------- boot ---------------- */
+$("#logoMk").innerHTML=V(I.burst,18);$("#sIco").innerHTML=V(I.search,16);$("#bellIco").innerHTML=V(I.bell,18);
+$("#plusIco").innerHTML=V(I.plus,16);$("#burger").innerHTML=V(I.menu,20);$("#palIcon").innerHTML=V(I.search,18);
+render();
+</script>
